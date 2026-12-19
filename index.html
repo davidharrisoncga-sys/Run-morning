@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Run Morning" />
+  <title>Run Morning — Abbotsford Launchpad</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            bgBase: '#0f172a',
+            surface: '#1e293b',
+            strava: '#fc4c02',
+            spotify: '#1db954',
+            weather: '#38bdf8',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0f172a;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+
+    /* Smooth slide-up drawer animation */
+    #settingsDrawer {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #settingsBackdrop {
+      transition: opacity 0.25s ease;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0f172a] text-slate-50 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Main centered container (mobile-first, sleek centered column on desktop) -->
+  <div class="mx-auto w-full max-w-md px-4 pb-12 pt-5 sm:pt-8">
+
+    <!-- Header & Quick-Actions -->
+    <header class="mb-5">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-white">Run Morning</h1>
+          <p id="dateTimeDisplay" class="mt-0.5 text-sm font-medium text-slate-400">Loading time...</p>
+        </div>
+        <button
+          id="openSettingsBtn"
+          type="button"
+          aria-label="Open Settings"
+          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#1e293b] text-slate-200 ring-1 ring-white/10 transition active:scale-95 hover:bg-slate-700"
+        >
+          <!-- Gear SVG icon -->
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Compact Ready to Go summary pill -->
+      <div class="mt-3.5 flex items-center gap-2 rounded-2xl bg-[#1e293b]/90 px-3.5 py-2.5 ring-1 ring-white/10">
+        <span class="flex h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]"></span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ready</span>
+        <span id="summaryPillText" class="truncate text-sm font-semibold text-white">6.1 km • 165 BPM mix</span>
+      </div>
+    </header>
+
+    <!-- Stacked Cards Container -->
+    <main class="space-y-4">
+
+      <!-- 1. Run-Ready Weather Card (Abbotsford, BC) -->
+      <section class="rounded-3xl bg-[#1e293b] p-5 shadow-lg shadow-black/25 ring-1 ring-white/10">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 text-[#38bdf8]">
+              <svg id="weatherIconSvg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-white">Abbotsford Weather</h2>
+              <p id="weatherUpdated" class="text-xs text-slate-400">Updating...</p>
+            </div>
+          </div>
+
+          <button
+            id="refreshWeatherBtn"
+            type="button"
+            aria-label="Refresh weather"
+            class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-800/80 text-sky-300 ring-1 ring-white/10 transition active:scale-95 hover:bg-slate-700"
+          >
+            <svg id="refreshIcon" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Primary Temp & Condition -->
+        <div class="mb-4 flex items-end justify-between gap-4">
+          <div class="flex items-baseline gap-2">
+            <span id="weatherTemp" class="text-5xl font-extrabold tracking-tight text-white">--°</span>
+            <span id="weatherFeels" class="pb-1 text-sm font-medium text-slate-400">Feels --°</span>
+          </div>
+          <span id="weatherCondition" class="rounded-full bg-sky-500/15 px-3 py-1 text-xs font-semibold text-[#38bdf8]">
+            Loading
+          </span>
+        </div>
+
+        <!-- Metrics Grid -->
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="rounded-2xl bg-slate-900/60 px-2.5 py-2.5 ring-1 ring-white/5">
+            <p class="text-[11px] font-medium uppercase tracking-wide text-slate-400">Wind</p>
+            <p id="weatherWind" class="mt-0.5 text-sm font-bold text-white">-- km/h</p>
+          </div>
+          <div class="rounded-2xl bg-slate-900/60 px-2.5 py-2.5 ring-1 ring-white/5">
+            <p class="text-[11px] font-medium uppercase tracking-wide text-slate-400">Rain (2h)</p>
+            <p id="weatherRain" class="mt-0.5 text-sm font-bold text-white">--%</p>
+          </div>
+          <div class="rounded-2xl bg-slate-900/60 px-2.5 py-2.5 ring-1 ring-white/5">
+            <p class="text-[11px] font-medium uppercase tracking-wide text-slate-400">Sunrise</p>
+            <p id="weatherSunrise" class="mt-0.5 text-sm font-bold text-white">--:--</p>
+          </div>
+        </div>
+
+        <!-- Low visibility / fog alert (hidden when clear) -->
+        <div id="visibilityAlert" class="mt-2.5 hidden items-center gap-2 rounded-xl bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-300 ring-1 ring-amber-400/25">
+          <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+          </svg>
+          <span id="visibilityText">Low visibility</span>
+        </div>
+
+        <!-- Dynamic Gear Suggestion -->
+        <div class="mt-3.5 rounded-2xl bg-sky-500/10 p-3.5 ring-1 ring-sky-400/20">
+          <div class="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#38bdf8]">
+            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            Kit Suggestion
+          </div>
+          <p id="gearSuggestion" class="text-sm font-medium leading-snug text-slate-100">
+            Checking Abbotsford conditions for your morning kit...
+          </p>
+        </div>
+      </section>
+
+      <!-- 2. Strava Route Picker Card -->
+      <section class="rounded-3xl bg-[#1e293b] p-5 shadow-lg shadow-black/25 ring-1 ring-white/10">
+        <div class="mb-3.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#fc4c02]/15 text-[#fc4c02]">
+              <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-white">Strava Routes</h2>
+              <p id="paceLabel" class="text-xs text-slate-400">Est. @ 6:20 /km</p>
+            </div>
+          </div>
+          <span class="rounded-full bg-[#fc4c02]/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#fc4c02]">
+            Tap to Pick
+          </span>
+        </div>
+
+        <div id="routesList" class="space-y-2.5">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </section>
+
+      <!-- 3. Spotify Music Launch Card -->
+      <section class="rounded-3xl bg-[#1e293b] p-5 shadow-lg shadow-black/25 ring-1 ring-white/10">
+        <div class="mb-3.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1db954]/15 text-[#1db954]">
+              <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+              </svg>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-white">Spotify Mixes</h2>
+              <p class="text-xs text-slate-400">Select or launch straight in</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="mixesList" class="space-y-2.5">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Subtle footer -->
+    <footer class="mt-6 text-center text-xs text-slate-500">
+      Abbotsford, BC • Saved locally on device
+    </footer>
+  </div>
+
+  <!-- Settings Slide-Up Drawer / Modal -->
+  <div id="settingsBackdrop" class="pointer-events-none fixed inset-0 z-40 bg-black/60 opacity-0 backdrop-blur-sm"></div>
+  <aside
+    id="settingsDrawer"
+    aria-hidden="true"
+    class="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88vh] w-full max-w-md translate-y-full overflow-y-auto rounded-t-3xl bg-[#1e293b] p-5 shadow-2xl ring-1 ring-white/15"
+  >
+    <div class="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-600"></div>
+    <div class="mb-4 flex items-center justify-between">
+      <h2 class="text-lg font-bold text-white">Launchpad Settings</h2>
+      <button
+        id="closeSettingsBtn"
+        type="button"
+        aria-label="Close Settings"
+        class="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 text-slate-300 transition active:scale-95 hover:bg-slate-700"
+      >
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <form id="settingsForm" class="space-y-5">
+      <!-- Pace -->
+      <div>
+        <label for="paceInput" class="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-300">
+          Default Pace (min/km)
+        </label>
+        <input
+          id="paceInput"
+          type="text"
+          inputmode="text"
+          placeholder="6:20"
+          class="h-12 w-full rounded-xl bg-slate-900 px-3.5 text-sm font-medium text-white placeholder-slate-500 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-sky-400"
+        />
+        <p class="mt-1 text-[11px] text-slate-400">Used to calculate estimated route durations (MM:SS format).</p>
+      </div>
+
+      <!-- Strava URLs -->
+      <div class="space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#fc4c02]">Strava Route URLs (Optional)</h3>
+        <div>
+          <label for="routeUrl0" class="mb-1 block text-xs font-medium text-slate-300">6.1 km Abbotsford run route</label>
+          <input id="routeUrl0" type="url" placeholder="https://www.strava.com/routes/..." class="h-12 w-full rounded-xl bg-slate-900 px-3.5 text-sm text-white placeholder-slate-500 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-[#fc4c02]" />
+        </div>
+        <div>
+          <label for="routeUrl1" class="mb-1 block text-xs font-medium text-slate-300">5 km Abbotsford run route</label>
+          <input id="routeUrl1" type="url" placeholder="https://www.strava.com/routes/..." class="h-12 w-full rounded-xl bg-slate-900 px-3.5 text-sm text-white placeholder-slate-500 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-[#fc4c02]" />
+        </div>
+        <div>
+          <label for="routeUrl2" class="mb-1 block text-xs font-medium text-slate-300">Mayfair Avenue-Emerson Street-Bevan Avenue</label>
+          <input id="routeUrl2" type="url" placeholder="https://www.strava.com/routes/..." class="h-12 w-full rounded-xl bg-slate-900 px-3.5 text-sm text-white placeholder-slate-500 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-[#fc4c02]" />
+        </div>
+      </div>
+
+      <!-- Spotify URLs -->
+      <div class="space-y-3">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#1db954]">Spotify Playlist URLs (Optional)</h3>
+        <div>
+          <label for="mixUrl0" class="mb-1 block text-xs font-medium text-slate-300">165 BPM mix</label>
+          <input id="mixUrl0" type="url" placeholder="https://open.spotify.com/playlist/..." class="h-12 w-full rounded-xl bg-slate-900 px-3.5 text-sm text-white placeholder-slate-500 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-[#1db954]" />
+        </div>
+        <div>
+          <label for="mixUrl1" class="mb-1 block text-xs font-medium text-slate-300">175 BPM mix</label>
+          <input id="mixUrl1" type="url" placeholder="https://open.spotify.com/playlist/..." class="h-12 w-full rounded-xl bg-slate-900 px-3.5 text-sm text-white placeholder-slate-500 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-[#1db954]" />
+        </div>
+        <div>
+          <label for="mixUrl2" class="mb-1 block text-xs font-medium text-slate-300">Upbeat walking mix</label>
+          <input id="mixUrl2" type="url" placeholder="https://open.spotify.com/playlist/..." class="h-12 w-full rounded-xl bg-slate-900 px-3.5 text-sm text-white placeholder-slate-500 ring-1 ring-white/10 focus:outline-none focus:ring-2 focus:ring-[#1db954]" />
+        </div>
+      </div>
+
+      <div class="flex gap-2.5 pt-2">
+        <button
+          id="saveSettingsBtn"
+          type="submit"
+          class="flex h-12 flex-1 items-center justify-center rounded-2xl bg-sky-500 text-sm font-bold text-slate-950 transition active:scale-[0.98] hover:bg-sky-400"
+        >
+          Save Changes
+        </button>
+      </div>
+    </form>
+  </aside>
+
+  <!-- Toast notification (no alert()) -->
+  <div
+    id="toast"
+    class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 translate-y-4 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white opacity-0 shadow-xl ring-1 ring-white/15 transition-all duration-200"
+  >
+    Saved!
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'runMorningState_v1';
+
+      // Default routes and mixes (exact user names)
+      const DEFAULT_ROUTES = [
+        { id: 'route-61', name: '6.1 km Abbotsford run route', distanceKm: 6.1, shortLabel: '6.1 km' },
+        { id: 'route-50', name: '5 km Abbotsford run route', distanceKm: 5.0, shortLabel: '5.0 km' },
+        { id: 'route-58', name: 'Mayfair Avenue-Emerson Street-Bevan Avenue', distanceKm: 5.8, shortLabel: '5.8 km' },
+      ];
+
+      const DEFAULT_MIXES = [
+        { id: 'mix-165', name: '165 BPM mix', subtitle: 'Steady cadence' },
+        { id: 'mix-175', name: '175 BPM mix', subtitle: 'Quick turnover' },
+        { id: 'mix-walk', name: 'Upbeat walking mix', subtitle: 'Warm-up / Cooldown' },
+      ];
+
+      const DEFAULT_STATE = {
+        selectedRouteId: 'route-61',
+        selectedMixId: 'mix-165',
+        pace: '6:20',
+        routeUrls: { 'route-61': '', 'route-50': '', 'route-58': '' },
+        mixUrls: { 'mix-165': '', 'mix-175': '', 'mix-walk': '' },
+      };
+
+      // Load or initialize state from localStorage
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          return {
+            selectedRouteId: parsed.selectedRouteId || DEFAULT_STATE.selectedRouteId,
+            selectedMixId: parsed.selectedMixId || DEFAULT_STATE.selectedMixId,
+            pace: parsed.pace || DEFAULT_STATE.pace,
+            routeUrls: { ...DEFAULT_STATE.routeUrls, ...(parsed.routeUrls || {}) },
+            mixUrls: { ...DEFAULT_STATE.mixUrls, ...(parsed.mixUrls || {}) },
+          };
+        } catch (err) {
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Gracefully ignore storage quota/privacy errors
+        }
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.remove('opacity-0', 'translate-y-4');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', 'translate-y-4');
+        }, 2000);
+      }
+
+      // Clock & Date header
+      function updateDateTime() {
+        const el = document.getElementById('dateTimeDisplay');
+        const now = new Date();
+        try {
+          const formatted = new Intl.DateTimeFormat('en-CA', {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+            timeZone: 'America/Vancouver',
+          }).format(now);
+          el.textContent = formatted;
+        } catch (e) {
+          el.textContent = now.toLocaleString();
+        }
+      }
+
+      // Parse MM:SS pace into total seconds per km
+      function parsePaceSeconds(paceStr) {
+        const match = String(paceStr || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+        if (!match) return 380; // default 6:20
+        const mins = parseInt(match[1], 10);
+        const secs = parseInt(match[2], 10);
+        if (secs >= 60 || mins <= 0) return 380;
+        return mins * 60 + secs;
+      }
+
+      function formatDuration(distanceKm, paceStr) {
+        const secPerKm = parsePaceSeconds(paceStr);
+        const totalSec = Math.round(distanceKm * secPerKm);
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        return `~${mins}:${String(secs).padStart(2, '0')}`;
+      }
+
+      // Update top summary pill
+      function updateSummaryPill() {
+        const route = DEFAULT_ROUTES.find((r) => r.id === state.selectedRouteId) || DEFAULT_ROUTES[0];
+        const mix = DEFAULT_MIXES.find((m) => m.id === state.selectedMixId) || DEFAULT_MIXES[0];
+        document.getElementById('summaryPillText').textContent = `${route.shortLabel} • ${mix.name}`;
+      }
+
+      // Render Strava Route Cards
+      function renderRoutes() {
+        const container = document.getElementById('routesList');
+        document.getElementById('paceLabel').textContent = `Est. @ ${state.pace} /km`;
+        container.innerHTML = '';
+
+        DEFAULT_ROUTES.forEach((route) => {
+          const isSelected = state.selectedRouteId === route.id;
+          const customUrl = (state.routeUrls[route.id] || '').trim();
+          const targetUrl = customUrl || 'https://www.strava.com/athlete/routes';
+          const estTime = formatDuration(route.distanceKm, state.pace);
+
+          const card = document.createElement('div');
+          card.className = `rounded-2xl p-3.5 transition ring-1 ${
+            isSelected
+              ? 'bg-[#fc4c02]/12 ring-[#fc4c02]/60'
+              : 'bg-slate-900/60 ring-white/5 hover:bg-slate-800/80'
+          }`;
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-3">
+              <button
+                type="button"
+                data-select-route="${route.id}"
+                class="flex min-h-[48px] flex-1 items-start gap-3 text-left"
+              >
+                <span class="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                  isSelected ? 'border-[#fc4c02] bg-[#fc4c02]' : 'border-slate-500'
+                }">
+                  ${isSelected ? '<span class="h-2 w-2 rounded-full bg-white"></span>' : ''}
+                </span>
+                <span class="min-w-0">
+                  <span class="block text-sm font-bold leading-snug text-white">${route.name}</span>
+                  <span class="mt-0.5 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-400">
+                    <span class="text-slate-200">${route.shortLabel}</span>
+                    <span>•</span>
+                    <span>${estTime}</span>
+                  </span>
+                </span>
+              </button>
+            </div>
+            <div class="mt-3 flex">
+              <a
+                href="${targetUrl}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#fc4c02] px-4 text-sm font-bold text-white shadow-sm transition active:scale-[0.98] hover:bg-[#e54502]"
+              >
+                <span>Open in Strava</span>
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+            </div>
+          `;
+
+          container.appendChild(card);
+        });
+
+        container.querySelectorAll('[data-select-route]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.selectedRouteId = btn.getAttribute('data-select-route');
+            saveState();
+            renderRoutes();
+            updateSummaryPill();
+          });
+        });
+      }
+
+      // Render Spotify Mixes
+      function renderMixes() {
+        const container = document.getElementById('mixesList');
+        container.innerHTML = '';
+
+        DEFAULT_MIXES.forEach((mix) => {
+          const isSelected = state.selectedMixId === mix.id;
+          const customUrl = (state.mixUrls[mix.id] || '').trim();
+          const targetUrl = customUrl || `https://open.spotify.com/search/${encodeURIComponent(mix.name)}`;
+
+          const row = document.createElement('div');
+          row.className = `flex items-center gap-2.5 rounded-2xl p-2.5 transition ring-1 ${
+            isSelected
+              ? 'bg-[#1db954]/12 ring-[#1db954]/60'
+              : 'bg-slate-900/60 ring-white/5 hover:bg-slate-800/80'
+          }`;
+
+          row.innerHTML = `
+            <button
+              type="button"
+              data-select-mix="${mix.id}"
+              class="flex min-h-[48px] flex-1 items-center gap-3 pl-1 text-left"
+            >
+              <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                isSelected ? 'border-[#1db954] bg-[#1db954]' : 'border-slate-500'
+              }">
+                ${isSelected ? '<span class="h-2 w-2 rounded-full bg-slate-950"></span>' : ''}
+              </span>
+              <span class="min-w-0">
+                <span class="block truncate text-sm font-bold text-white">${mix.name}</span>
+                <span class="block text-xs font-medium text-slate-400">${mix.subtitle}</span>
+              </span>
+            </button>
+            <a
+              href="${targetUrl}"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Play ${mix.name} in Spotify"
+              class="flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#1db954] px-4 text-sm font-bold text-slate-950 transition active:scale-95 hover:bg-[#1ed760]"
+            >
+              <svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"/>
+              </svg>
+              <span>Play</span>
+            </a>
+          `;
+
+          container.appendChild(row);
+        });
+
+        container.querySelectorAll('[data-select-mix]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.selectedMixId = btn.getAttribute('data-select-mix');
+            saveState();
+            renderMixes();
+            updateSummaryPill();
+          });
+        });
+      }
+
+      // WMO weather code to crisp label
+      function describeWeatherCode(code) {
+        if (code === 0) return 'Clear';
+        if (code === 1 || code === 2) return 'Partly Cloudy';
+        if (code === 3) return 'Overcast';
+        if (code === 45 || code === 48) return 'Foggy';
+        if (code >= 51 && code <= 57) return 'Drizzle';
+        if (code >= 61 && code <= 67) return 'Rain';
+        if (code >= 71 && code <= 77) return 'Snow';
+        if (code >= 80 && code <= 82) return 'Showers';
+        if (code >= 85 && code <= 86) return 'Snow Showers';
+        if (code >= 95) return 'Thunderstorm';
+        return 'Mixed';
+      }
+
+      // Dynamic kit suggestion tailored to the user's running gear
+      function buildGearSuggestion({ feelsLike, rainProb, wind, isFoggy, isDark }) {
+        const items = [];
+
+        if (feelsLike <= 0) {
+          items.push('Boyzn long-sleeve shirt');
+          items.push('zippered running jacket (underarm zips closed to start)');
+          items.push('running gloves & toque');
+        } else if (feelsLike <= 6) {
+          items.push('Boyzn long-sleeve shirt');
+          items.push('zippered running jacket with underarm zippers');
+          items.push('running gloves');
+          if (feelsLike <= 4 || wind >= 12) items.push('toque');
+        } else if (feelsLike <= 12) {
+          items.push('Boyzn long-sleeve shirt');
+          if (rainProb >= 35 || wind >= 18) {
+            items.push('zippered running jacket (underarm zips cracked)');
+          }
+        } else {
+          items.push('light breathable tee or Boyzn long-sleeve pushed up');
+        }
+
+        if (rainProb >= 40 && !items.some((i) => i.includes('jacket'))) {
+          items.push('zippered running jacket for rain');
+        }
+
+        if (isDark || isFoggy) {
+          const reason = isDark && isFoggy ? 'dark & foggy' : isFoggy ? 'foggy/low visibility' : 'before sunrise';
+          items.push(`LED vest (${reason})`);
+        }
+
+        return `Wear: ${items.join(', ')}.`;
+      }
+
+      // Fetch live Abbotsford weather from Open-Meteo
+      async function fetchWeather() {
+        const refreshIcon = document.getElementById('refreshIcon');
+        const updatedEl = document.getElementById('weatherUpdated');
+        refreshIcon.classList.add('animate-spin');
+        updatedEl.textContent = 'Refreshing...';
+
+        const url =
+          'https://api.open-meteo.com/v1/forecast?latitude=49.0504&longitude=-122.3045' +
+          '&current=temperature_2m,apparent_temperature,wind_speed_10m,precipitation,visibility,weather_code' +
+          '&hourly=precipitation_probability' +
+          '&daily=sunrise&timezone=America%2FVancouver&forecast_days=1';
+
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Network error');
+          const data = await res.json();
+
+          const current = data.current || {};
+          const temp = Math.round(current.temperature_2m ?? 0);
+          const feels = Math.round(current.apparent_temperature ?? temp);
+          const wind = Math.round(current.wind_speed_10m ?? 0);
+          const visibilityM = current.visibility ?? 10000;
+          const weatherCode = current.weather_code ?? 0;
+
+          // Rain probability over next ~2 hours
+          let rainProb = 0;
+          if (data.hourly && Array.isArray(data.hourly.time) && Array.isArray(data.hourly.precipitation_probability)) {
+            const nowHourIso = String(current.time || '').slice(0, 13);
+            let startIdx = data.hourly.time.findIndex((t) => t.startsWith(nowHourIso));
+            if (startIdx < 0) startIdx = 0;
+            const windowProbs = data.hourly.precipitation_probability.slice(startIdx, startIdx + 3);
+            if (windowProbs.length) rainProb = Math.max(...windowProbs);
+          }
+
+          // Sunrise formatting
+          let sunriseText = '--:--';
+          let isDark = false;
+          if (data.daily && Array.isArray(data.daily.sunrise) && data.daily.sunrise[0]) {
+            const srRaw = data.daily.sunrise[0]; // YYYY-MM-DDTHH:mm
+            const srTimePart = srRaw.split('T')[1] || '';
+            const [srH, srM] = srTimePart.split(':').map(Number);
+            if (!isNaN(srH) && !isNaN(srM)) {
+              const ampm = srH >= 12 ? 'PM' : 'AM';
+              const h12 = srH % 12 || 12;
+              sunriseText = `${h12}:${String(srM).padStart(2, '0')} ${ampm}`;
+
+              // Determine if current local time is before sunrise or after sunset window
+              const nowPart = (String(current.time || '').split('T')[1] || '06:00').split(':').map(Number);
+              const nowMinutes = nowPart[0] * 60 + nowPart[1];
+              const srMinutes = srH * 60 + srM;
+              if (nowMinutes < srMinutes) isDark = true;
+            }
+          }
+
+          // Also treat evening hours (>= 17:00) as dark in winter mornings/evenings
+          const currentHour = Number((String(current.time || '').split('T')[1] || '06:00').split(':')[0]);
+          if (currentHour >= 17) isDark = true;
+
+          const isFoggy = visibilityM < 2000 || weatherCode === 45 || weatherCode === 48;
+
+          document.getElementById('weatherTemp').textContent = `${temp}°`;
+          document.getElementById('weatherFeels').textContent = `Feels ${feels}°`;
+          document.getElementById('weatherCondition').textContent = describeWeatherCode(weatherCode);
+          document.getElementById('weatherWind').textContent = `${wind} km/h`;
+          document.getElementById('weatherRain').textContent = `${rainProb}%`;
+          document.getElementById('weatherSunrise').textContent = sunriseText;
+
+          const visAlert = document.getElementById('visibilityAlert');
+          if (isFoggy) {
+            const km = (visibilityM / 1000).toFixed(1);
+            document.getElementById('visibilityText').textContent = `Low visibility / fog (${km} km) — wear your LED vest`;
+            visAlert.classList.remove('hidden');
+            visAlert.classList.add('flex');
+          } else {
+            visAlert.classList.add('hidden');
+            visAlert.classList.remove('flex');
+          }
+
+          document.getElementById('gearSuggestion').textContent = buildGearSuggestion({
+            feelsLike: feels,
+            rainProb,
+            wind,
+            isFoggy,
+            isDark,
+          });
+
+          const now = new Date();
+          updatedEl.textContent = `Updated ${now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+        } catch (err) {
+          document.getElementById('weatherCondition').textContent = 'Offline';
+          updatedEl.textContent = 'Could not reach Open-Meteo';
+          document.getElementById('gearSuggestion').textContent =
+            'Weather unavailable — check outside and pack your Boyzn long-sleeve, zippered jacket, and LED vest if dark or foggy.';
+        } finally {
+          refreshIcon.classList.remove('animate-spin');
+        }
+      }
+
+      // Settings drawer controls
+      const drawer = document.getElementById('settingsDrawer');
+      const backdrop = document.getElementById('settingsBackdrop');
+
+      function openSettings() {
+        document.getElementById('paceInput').value = state.pace;
+        document.getElementById('routeUrl0').value = state.routeUrls['route-61'] || '';
+        document.getElementById('routeUrl1').value = state.routeUrls['route-50'] || '';
+        document.getElementById('routeUrl2').value = state.routeUrls['route-58'] || '';
+        document.getElementById('mixUrl0').value = state.mixUrls['mix-165'] || '';
+        document.getElementById('mixUrl1').value = state.mixUrls['mix-175'] || '';
+        document.getElementById('mixUrl2').value = state.mixUrls['mix-walk'] || '';
+
+        backdrop.classList.remove('pointer-events-none', 'opacity-0');
+        backdrop.classList.add('opacity-100');
+        drawer.classList.remove('translate-y-full');
+        drawer.setAttribute('aria-hidden', 'false');
+      }
+
+      function closeSettings() {
+        backdrop.classList.add('pointer-events-none', 'opacity-0');
+        backdrop.classList.remove('opacity-100');
+        drawer.classList.add('translate-y-full');
+        drawer.setAttribute('aria-hidden', 'true');
+      }
+
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+      document.getElementById('closeSettingsBtn').addEventListener('click', closeSettings);
+      backdrop.addEventListener('click', closeSettings);
+      document.getElementById('refreshWeatherBtn').addEventListener('click', fetchWeather);
+
+      document.getElementById('settingsForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const rawPace = document.getElementById('paceInput').value.trim();
+        state.pace = /^\d{1,2}:\d{2}$/.test(rawPace) ? rawPace : DEFAULT_STATE.pace;
+        state.routeUrls['route-61'] = document.getElementById('routeUrl0').value.trim();
+        state.routeUrls['route-50'] = document.getElementById('routeUrl1').value.trim();
+        state.routeUrls['route-58'] = document.getElementById('routeUrl2').value.trim();
+        state.mixUrls['mix-165'] = document.getElementById('mixUrl0').value.trim();
+        state.mixUrls['mix-175'] = document.getElementById('mixUrl1').value.trim();
+        state.mixUrls['mix-walk'] = document.getElementById('mixUrl2').value.trim();
+
+        saveState();
+        renderRoutes();
+        renderMixes();
+        updateSummaryPill();
+        closeSettings();
+        showToast('Settings saved');
+      });
+
+      // Initialize app
+      updateDateTime();
+      setInterval(updateDateTime, 30000);
+      renderRoutes();
+      renderMixes();
+      updateSummaryPill();
+      fetchWeather();
+    })();
+  </script>
+</body>
+</html>
